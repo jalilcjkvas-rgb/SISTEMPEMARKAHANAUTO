@@ -4,10 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="aset/ikon.svg" type="image/svg+xml">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="aset/ikon-apple-180.png">
-<meta name="theme-color" content="#ffffff">
-<meta name="apple-mobile-web-app-title" content="Markah Auto">
 <meta name="robots" content="noindex">
 <title>Markah Automotif KV Alor Setar</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
@@ -159,22 +155,9 @@ function logMasuk(mesej) {
   <label><span id="lblid">Angka giliran / no. matrik</span><input name="id" id="fid" autocomplete="username" autocapitalize="off" required></label>
   <label>Kata laluan<input name="kata" id="fkata" type="password" autocomplete="current-password" required></label>
   <p class="err" id="ralat" role="alert">${esc(mesej || '')}</p><button>Log masuk</button>
-  <p class="kecil mut">Lupa kata laluan? Minta guru atau pentadbir menetapkan semula.</p><button type="button" class="b2" data-act="pasang" id="pasang" hidden>Pasang di telefon</button></form></div>`;
-  jalan(); tunjukPasang();
+  <p class="kecil mut">Lupa kata laluan? Minta guru atau pentadbir menetapkan semula.</p></form></div>`;
+  jalan();
 }
-/* ---- Pasang sebagai aplikasi ---- */
-let tawaran = null;
-const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), android = /Android/.test(navigator.userAgent);
-const terpasang = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-function tunjukPasang() { const b = $('#pasang'); if (!b) return; b.hidden = terpasang() || !(tawaran || iOS || android); b.textContent = iOS || android ? 'Pasang di telefon' : 'Pasang di komputer'; }
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); tawaran = e; tunjukPasang(); });
-addEventListener('appinstalled', () => { tawaran = null; $('#pasang')?.setAttribute('hidden', ''); toast('Aplikasi telah dipasang'); });
-async function pasang() {
-  if (tawaran) { const t = tawaran; tawaran = null; t.prompt(); await t.userChoice; return tunjukPasang(); }
-  tunjuk(`<h2>Pasang di telefon</h2>${iOS ? '<ol><li>Buka portal ini dalam <b>Safari</b>.</li><li>Ketik butang <b>Share</b> (kotak dengan anak panah ke atas).</li><li>Pilih <b>Add to Home Screen</b>.</li><li>Ketik <b>Add</b>.</li></ol>' : '<ol><li>Buka portal ini dalam <b>Chrome</b>.</li><li>Ketik menu <b>tiga titik</b> di penjuru atas.</li><li>Pilih <b>Install app</b> atau <b>Add to Home screen</b>.</li><li>Ketik <b>Install</b>.</li></ol>'}<button data-act="tutup">Faham</button>`);
-}
-if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn(e)));
-
 /* Jalur cahaya di jalan raya: berhenti sendiri apabila halaman log masuk ditutup */
 const tenang = matchMedia('(prefers-reduced-motion:reduce)');
 function jalan() {
@@ -453,7 +436,7 @@ function csv(nama, baris) {
 const ACT = {
   nav: async v => { if (!await bolehTinggal()) return; v === 'kursus' ? await halKursus() : v === 'laporan' ? await halLaporan() : v === 'tetapan' ? await halTetapan() : await halPengguna(v); },
   keluar: async () => { if (!await bolehTinggal()) return; await panggil('logKeluar').catch(() => {}); simpanToken(null); saya = null; logMasuk(); },
-  pasang, cubaLagi: () => location.reload(), kata: () => dlgKata(), tutup: () => dlg.close(), segar: halPelajar, cetak: () => window.print(),
+  kata: () => dlgKata(), tutup: () => dlg.close(), segar: halPelajar, cetak: () => window.print(),
   setuju: async v => {
     const [id, medan] = v.split('|'), x = data.markah.find(k => k.id === id), c = x.komponen.find(k => k.medan === medan);
     if (!await sahkan('Setuju dengan markah ini?', `${x.nama}, ${c.nama}: ${c.markah === 'TH' ? 'TH (tidak hadir)' : c.markah + '/' + c.max}. Pengesahan tidak boleh ditarik balik, kecuali guru mengubah markah ini.`, 'Ya, saya setuju')) return;
@@ -496,7 +479,7 @@ document.addEventListener('submit', async e => {
 });
 
 (async () => {
-  try { info = await panggil('info'); } catch (e) { app.innerHTML = `<main class="w kosong"><h2>Sistem belum sedia</h2><p>${esc(e.message)}</p><p style="margin-top:16px"><button data-act="cubaLagi">Cuba lagi</button></p></main>`; return; }
+  try { info = await panggil('info'); } catch (e) { app.innerHTML = `<main class="w kosong"><h2>Sistem belum sedia</h2><p>${esc(e.message)}</p></main>`; return; }
   if (token) { try { saya = await panggil('saya'); await mula(); return; } catch (e) { simpanToken(null); saya = null; } }
   logMasuk();
 })();

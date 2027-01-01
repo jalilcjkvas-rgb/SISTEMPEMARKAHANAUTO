@@ -29,12 +29,6 @@ window.ALAMAT_PELAYAN = 'https://script.google.com/macros/s/.../exec';
 ### 3. Hidupkan GitHub Pages
 **Settings > Pages > Deploy from a branch > main > / (root) > Save**
 
-## Pasang di telefon
-- **Android (Chrome):** buka portal, ketik **Pasang di telefon** pada halaman log masuk.
-- **iPhone (Safari):** **Share > Add to Home Screen > Add**.
-
-Internet masih diperlukan untuk melihat markah.
-
 ## Keselamatan
 - Alamat `/exec` boleh dilihat umum. Setiap permintaan data disemak oleh pelayan melalui log masuk.
 - Jangan muat naik senarai pelajar, CSV kata laluan atau fail Google Sheets ke repositori ini.
@@ -44,7 +38,6 @@ Internet masih diperlukan untuk melihat markah.
 ```
 index.html         paparan portal
 config.js          alamat pelayan
-manifest.webmanifest, sw.js   fungsi aplikasi telefon
 aset/              gambar tema dan ikon
 pelayan/Code.gs    kod Google Apps Script
 ```
