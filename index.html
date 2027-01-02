@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="aset/ikon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="aset/ikon-apple-180.png">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-title" content="Markah Auto">
 <meta name="robots" content="noindex">
 <title>Markah Automotif KV Alor Setar</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
@@ -91,6 +95,9 @@ dialog[open]{animation:naik .3s ease-out both}dialog::backdrop{background:#0d1a2
 #sibuk{position:fixed;inset:0 0 auto;height:26px;z-index:10;display:none;pointer-events:none;overflow:hidden;border-top:4px solid var(--pan2)}
 #sibuk svg{position:absolute;top:0;left:0;width:64px;height:22px;animation:pandu 1.5s infinite cubic-bezier(.5,.1,.5,.9)}#sibuk svg .rd{transform-box:fill-box;transform-origin:center;animation:pusing .4s infinite linear}
 @keyframes pandu{from{transform:translateX(-80px)}to{transform:translateX(100vw)}}@keyframes pusing{to{transform:rotate(1turn)}}
+/* Import */
+.imp{display:grid;gap:14px}input[type=file]{padding:6px;cursor:pointer}input[type=file]::file-selector-button{font:600 15px Barlow,sans-serif;background:var(--ink);color:#fff;border:0;border-radius:4px;padding:7px 14px;margin-right:12px;cursor:pointer}
+.pra{background:var(--pan2);border-radius:4px;padding:12px 16px}.pra ul{margin:6px 0 0;padding-left:20px}.pra table{background:#fff;margin-top:8px;font-size:15px}.pra td,.pra th{padding:5px 8px}
 /* Laporan guru */
 .tapis{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0}.tapis label{flex:0 1 270px}
 .kira{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
@@ -155,9 +162,22 @@ function logMasuk(mesej) {
   <label><span id="lblid">Angka giliran / no. matrik</span><input name="id" id="fid" autocomplete="username" autocapitalize="off" required></label>
   <label>Kata laluan<input name="kata" id="fkata" type="password" autocomplete="current-password" required></label>
   <p class="err" id="ralat" role="alert">${esc(mesej || '')}</p><button>Log masuk</button>
-  <p class="kecil mut">Lupa kata laluan? Minta guru atau pentadbir menetapkan semula.</p></form></div>`;
-  jalan();
+  <p class="kecil mut">Lupa kata laluan? Minta guru atau pentadbir menetapkan semula.</p><button type="button" class="b2" data-act="pasang" id="pasang" hidden>Pasang di telefon</button></form></div>`;
+  jalan(); tunjukPasang();
 }
+/* ---- Pasang sebagai aplikasi ---- */
+let tawaran = null;
+const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), android = /Android/.test(navigator.userAgent);
+const terpasang = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function tunjukPasang() { const b = $('#pasang'); if (!b) return; b.hidden = terpasang() || !(tawaran || iOS || android); b.textContent = iOS || android ? 'Pasang di telefon' : 'Pasang di komputer'; }
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); tawaran = e; tunjukPasang(); });
+addEventListener('appinstalled', () => { tawaran = null; $('#pasang')?.setAttribute('hidden', ''); toast('Aplikasi telah dipasang'); });
+async function pasang() {
+  if (tawaran) { const t = tawaran; tawaran = null; t.prompt(); await t.userChoice; return tunjukPasang(); }
+  tunjuk(`<h2>Pasang di telefon</h2>${iOS ? '<ol><li>Buka portal ini dalam <b>Safari</b>.</li><li>Ketik butang <b>Share</b> (kotak dengan anak panah ke atas).</li><li>Pilih <b>Add to Home Screen</b>.</li><li>Ketik <b>Add</b>.</li></ol>' : '<ol><li>Buka portal ini dalam <b>Chrome</b>.</li><li>Ketik menu <b>tiga titik</b> di penjuru atas.</li><li>Pilih <b>Install app</b> atau <b>Add to Home screen</b>.</li><li>Ketik <b>Install</b>.</li></ol>'}<button data-act="tutup">Faham</button>`);
+}
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn(e)));
+
 /* Jalur cahaya di jalan raya: berhenti sendiri apabila halaman log masuk ditutup */
 const tenang = matchMedia('(prefers-reduced-motion:reduce)');
 function jalan() {
@@ -186,7 +206,7 @@ let paparan = '';
 function rangka(isi, aktif) {
   // Animasi masuk hanya apabila bertukar halaman, bukan setiap kali data disegarkan
   const kini = (aktif || 'lap') + (isi.includes('class="grid"') ? 'g' : ''); app.className = kini === paparan ? '' : 'baru'; paparan = kini;
-  const nav = saya.jenis === 'pelajar' ? [] : [['kursus', 'Kursus & markah'], ['laporan', 'Laporan'], ...(saya.jenis === 'admin' ? [['Pelajar', 'Pelajar'], ['Guru', 'Guru'], ['tetapan', 'Gred & tetapan']] : [])];
+  const nav = saya.jenis === 'pelajar' ? [] : [['kursus', 'Kursus & markah'], ['laporan', 'Laporan'], ...(saya.jenis === 'admin' ? [['kelas', 'Kelas'], ['Pelajar', 'Pelajar'], ['Guru', 'Guru'], ['tetapan', 'Gred & tetapan']] : [])];
   app.innerHTML = `<header class="top"><div class="w"><div><b>Markah ${esc(info.Program)}</b><span class="kecil">${esc(info.NamaKolej)}</span></div><div class="row"><span>${esc(saya.nama)}</span><button data-act="kata">Kata laluan</button><button data-act="keluar">Log keluar</button></div></div></header>
   ${nav.length ? `<nav><div class="w">${nav.map(n => `<button data-act="nav" data-v="${n[0]}" ${n[0] === aktif ? 'aria-current="page"' : ''}>${n[1]}</button>`).join('')}</div></nav>` : ''}<main class="w">${isi}</main>`;
 }
@@ -369,6 +389,32 @@ document.addEventListener('paste', e => {
 });
 addEventListener('beforeunload', e => { if (Object.keys(ubah).length) e.preventDefault(); });
 
+/* ---- Admin: kelas ---- */
+async function halKelas() {
+  const k = data.senKelas = await panggil('senaraiKelas');
+  rangka(`<div class="row sp"><h1>Kelas</h1><button data-act="kelasBaru">Tambah kelas</button></div>
+  ${k.length ? `<div class="sen">${k.map((x, i) => `<article class="kad" style="--i:${i}"><h3>${esc(x.nama)}</h3><p class="mut num">${x.pelajar} pelajar, ${x.kursus} kursus</p><div class="row"><button data-act="kelasLihat" data-v="${i}">Lihat pelajar</button><button class="b2" data-act="kelasEdit" data-v="${i}">Edit</button></div></article>`).join('')}</div>`
+  : '<div class="kosong"><h2>Belum ada kelas</h2><p>Tambah kelas pertama, dan tampal senarai pelajarnya sekali jika sudah ada.</p></div>'}`, 'kelas');
+}
+function dlgKelas(x) {
+  tunjuk(x ? `<form data-hantar="kelasEdit" data-id="${esc(x.nama)}"><h2>Edit kelas ${esc(x.nama)}</h2><label>Nama kelas<input name="nama" value="${esc(x.nama)}" required></label><p class="kecil mut">Nama baharu akan dikemas kini pada ${x.pelajar} pelajar dan ${x.kursus} kursus. Markah tidak terjejas.</p>
+  <p class="err" role="alert"></p><div class="row"><button>Simpan</button><button type="button" class="b2" data-act="tutup">Batal</button>${x.pelajar || x.kursus ? '' : `<button type="button" class="link" data-act="kelasPadam" data-v="${esc(x.nama)}">Padam kelas</button>`}</div></form>`
+  : `<form data-hantar="kelas"><h2>Tambah kelas</h2><label>Nama kelas<input name="nama" placeholder="1DVM2027" autocomplete="off" required></label>
+  <label>Senarai pelajar (pilihan)<textarea name="teks" rows="7" placeholder="KA001, Nama Pelajar, 012-3456789"></textarea></label><p class="kecil mut">Satu pelajar satu baris: angka giliran, nama, no. telefon (pilihan). Boleh tampal dari Excel, atau biarkan kosong dan tambah pelajar kemudian. Pelajar yang sudah berdaftar akan dipindahkan ke kelas ini.</p>
+  <p class="err" role="alert"></p><div class="row"><button>Tambah kelas</button><button type="button" class="b2" data-act="tutup">Batal</button></div></form>`);
+}
+// Susunan di sini: ID, nama, telefon (tiada lajur kelas)
+function huraiKelas(t) {
+  const tajuk = b => /^(nama|nama pelajar|nama penuh)$/i.test((b.split(/[\t,;]/)[1] || '').trim());
+  return t.split(/\r?\n/).filter(b => b.trim()).filter((b, i) => i || !tajuk(b)).map(b => {
+    const a = (b.includes('\t') ? b.split('\t') : b.split(/[,;]/)).map(x => x.trim());
+    while (a.length > 2 && !a[a.length - 1]) a.pop();
+    const tel = a.length > 2 && /^\+?\d[\d\s-]{7,}$/.test(a[a.length - 1]) ? a.pop() : undefined;
+    if (a.length > 2 && b.includes('\t')) throw new Error(`Baris "${a[0]}" ada lajur lebih. Guna angka giliran, nama dan no. telefon sahaja.`);
+    return { id: a[0], nama: a.slice(1).join(', '), tel };
+  });
+}
+
 /* ---- Admin: pengguna & tetapan ---- */
 let jad = 'Pelajar';
 async function halPengguna(j) {
@@ -378,6 +424,117 @@ async function halPengguna(j) {
   : `<div class="kosong"><h2>Belum ada pelajar</h2><p>Salin senarai nama dari Excel dan tampal sekali gus.</p></div>`}`, j);
 }
 document.addEventListener('input', e => { if (e.target.id === 'cari') { const q = e.target.value.toLowerCase(); document.querySelectorAll('tr.u').forEach(t => t.hidden = !t.textContent.toLowerCase().includes(q)); } });
+const TEMPLAT = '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';
+/* Baca .xlsx terus dalam pelayar: fail tidak dihantar ke mana-mana */
+async function bacaXlsx(buf) {
+  const v = new DataView(buf), u8 = new Uint8Array(buf), fail = {}, td = new TextDecoder();
+  let e = buf.byteLength - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('Fail Excel ini rosak atau tidak lengkap.');
+  let p = v.getUint32(e + 16, true);
+  for (let i = v.getUint16(e + 10, true); i > 0; i--) {
+    const n = v.getUint16(p + 28, true);
+    fail[td.decode(u8.subarray(p + 46, p + 46 + n))] = { cara: v.getUint16(p + 10, true), saiz: v.getUint32(p + 20, true), asal: v.getUint32(p + 24, true), di: v.getUint32(p + 42, true) };
+    p += 46 + n + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+  }
+  const xml = async nama => {
+    const f = fail[nama]; if (!f) return null;
+    if (f.asal > 4e7) throw new Error('Fail Excel terlalu besar.');
+    const d = f.di + 30 + v.getUint16(f.di + 26, true) + v.getUint16(f.di + 28, true), isi = u8.slice(d, d + f.saiz);
+    const t = f.cara ? await new Response(new Blob([isi]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text() : td.decode(isi);
+    return new DOMParser().parseFromString(t, 'application/xml');
+  };
+  const Q = (d, t) => [...d.getElementsByTagNameNS('*', t)];
+  const teks = d => Q(d, 't').filter(t => t.parentNode.localName !== 'rPh').map(t => t.textContent).join('');
+  const wb = await xml('xl/workbook.xml'), rel = await xml('xl/_rels/workbook.xml.rels'); if (!wb || !rel) throw new Error('Fail ini bukan fail Excel yang sah.');
+  const sh = Q(wb, 'sheet').find(x => !/hidden/i.test(x.getAttribute('state') || '')), rid = [...sh.attributes].find(a => a.localName === 'id' && a.name !== 'id').value;
+  const sasar = Q(rel, 'Relationship').find(x => x.getAttribute('Id') === rid).getAttribute('Target');
+  const ss = await xml('xl/sharedStrings.xml'), kata = ss ? Q(ss, 'si').map(teks) : [], d = await xml(sasar[0] === '/' ? sasar.slice(1) : 'xl/' + sasar);
+  return Q(d, 'row').map(b => {
+    const o = []; let k = -1;
+    for (const c of Q(b, 'c')) {
+      const h = (c.getAttribute('r') || '').replace(/\d/g, ''); k = h ? [...h].reduce((a, x) => a * 26 + x.charCodeAt(0) - 64, 0) - 1 : k + 1; if (k > 60) break;
+      const t = c.getAttribute('t'), n = Q(c, 'v')[0]?.textContent ?? '';
+      o[k] = t === 's' ? kata[+n] ?? '' : t === 'inlineStr' ? teks(c) : !t || t === 'n' ? (n === '' ? '' : String(Number(n))) : t === 'e' ? '' : n;
+    }
+    return Array.from(o, x => String(x ?? '').trim());
+  });
+}
+function bacaCsv(buf) {
+  let t = new TextDecoder().decode(buf); if (t.includes('\ufffd')) t = new TextDecoder('windows-1252').decode(buf);
+  const satu = t.split(/\r?\n/).find(x => x.trim()) || '', p = ['\t', ';', ','].reduce((a, b) => satu.split(b).length > satu.split(a).length ? b : a, ',');
+  const o = [[]]; let x = '', q = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { x += '"'; i++; } else q = false; } else x += c; }
+    else if (c === '"' && !x.trim()) { q = true; x = ''; }
+    else if (c === p) { o.at(-1).push(x.trim()); x = ''; }
+    else if (c === '\n') { o.at(-1).push(x.trim()); x = ''; o.push([]); }
+    else if (c !== '\r') x += c;
+  }
+  o.at(-1).push(x.trim()); return o;
+}
+const LAJUR = { id: /^(id|id unik|unique id|id pelajar|angka giliran|no\.? ?matrik|nombor matrik|matrik)$/, nama: /^(nama|nama penuh|nama pelajar|full name|name)$/, kelas: /^(kelas|class)$/, tel: /^(telefon|no\.? ?(telefon|tel|hp|phone)|nombor telefon|phone|whatsapp|tel)\.?$/, program: /^(program|programme|kursus program)$/ };
+function petaLajur(b) {
+  for (let i = 0; i < Math.min(b.length, 15); i++) {
+    const h = b[i].map(x => x.toLowerCase().replace(/[_\s]+/g, ' ').replace(/ ?\(.*\)/, '').trim()), m = {};
+    for (const k in LAJUR) m[k] = h.findIndex(x => LAJUR[k].test(x));
+    if (m.id >= 0 && m.nama >= 0) return b.slice(i + 1).map((r, j) => ({ baris: i + j + 2, ...Object.fromEntries(Object.keys(LAJUR).map(k => [k, m[k] < 0 ? '' : r[m[k]] || ''])) })).filter(x => x.id || x.nama);
+  }
+  throw new Error('Lajur ID dan Nama tidak ditemui. Guna templat, atau pastikan baris pertama ada tajuk ID, Nama dan Kelas.');
+}
+let imp = null;
+const telOk = t => { let d = t.replace(/\D/g, ''); if (d[0] === '0') d = '6' + d; else if (d[0] === '1' && d.length <= 10) d = '60' + d; return /^(60\d{8,10}|(?!60)[2-9]\d{9,14})$/.test(d); };
+function semakImport(f) {
+  const ada = new Set(data.pengguna.map(u => u.id)), lihat = new Set(), o = { simpan: [], baru: 0, kemas: 0, langkau: 0, salah: [], amaran: [] };
+  const prog = f.prog?.value || '';
+  for (const x of imp.data) {
+    if (prog && x.program !== prog) continue;
+    const id = x.id.replace(/\s/g, '').toUpperCase(), kelas = x.kelas || f.kelas.value.trim(), B = `Baris ${x.baris}: `;
+    if (!x.id) o.salah.push(B + 'tiada ID'); else if (!x.nama) o.salah.push(B + 'tiada nama');
+    else if (!/^[A-Z0-9._\/-]{2,40}$/.test(id)) o.salah.push(B + `ID "${x.id.slice(0, 40)}" tidak sah`);
+    else if (lihat.has(id)) o.salah.push(B + `ID ${id} berulang dalam fail`);
+    else {
+      lihat.add(id); const lama = ada.has(id);
+      if (lama && !f.kemas.checked) { o.langkau++; continue; }
+      if (!kelas) { o.salah.push(B + 'tiada kelas, pilih kelas di atas'); continue; }
+      let tel = x.tel || undefined; if (tel && !telOk(tel)) { o.amaran.push(B + `no. telefon "${tel.slice(0, 20)}" tidak sah, akan dikosongkan`); tel = undefined; }
+      lama ? o.kemas++ : o.baru++; o.simpan.push({ id, nama: x.nama, kelas, tel });
+    }
+  }
+  return o;
+}
+function lukisImport(f) {
+  const k = f.querySelector('.pra'), b = f.querySelector('#bimp'); if (!imp) { k.hidden = true; b.disabled = true; b.textContent = 'Import'; return; }
+  const o = imp.hasil = semakImport(f), L = (a, t, c) => a.length ? `<p class="${c}" style="margin-top:8px">${t}</p><ul class="kecil">${a.slice(0, 6).map(x => `<li>${esc(x)}</li>`).join('')}${a.length > 6 ? `<li>dan ${a.length - 6} lagi</li>` : ''}</ul>` : '';
+  k.hidden = false; b.disabled = !o.simpan.length; b.textContent = o.simpan.length ? `Import ${o.simpan.length} pelajar` : 'Import';
+  k.innerHTML = `<p><b>${o.baru}</b> pelajar baharu${o.kemas ? `, <b>${o.kemas}</b> akan dikemas kini` : ''}${o.langkau ? `, <b>${o.langkau}</b> sudah wujud dan dilangkau` : ''}</p>
+  ${o.simpan.length ? `<div class="scroll"><table><thead><tr><th>ID</th><th>Nama</th><th>Kelas</th></tr></thead><tbody>${o.simpan.slice(0, 4).map(x => `<tr><td>${esc(x.id)}</td><td>${esc(x.nama)}</td><td>${esc(x.kelas.toUpperCase())}</td></tr>`).join('')}</tbody></table></div>${o.simpan.length > 4 ? `<p class="kecil mut" style="margin-top:6px">dan ${o.simpan.length - 4} pelajar lagi</p>` : ''}` : ''}
+  ${L(o.salah, `${o.salah.length} baris tidak akan diimport`, 'err')}${L(o.amaran, 'Semak nombor telefon', 'err')}`;
+}
+async function pilihFail(f) {
+  const x = f.fail.files[0], er = f.querySelector('.err[role=alert]'), pr = f.querySelector('#lprog'); imp = null; er.textContent = ''; pr.innerHTML = ''; lukisImport(f); if (!x) return;
+  try {
+    if (x.size > 5e6) throw new Error('Fail terlalu besar. Maksimum 5 MB.');
+    const buf = await x.arrayBuffer(), m = new Uint8Array(buf.slice(0, 4));
+    if (m[0] === 0xD0 && m[1] === 0xCF) throw new Error('Fail ini berformat .xls lama atau dikunci kata laluan. Dalam Excel, pilih Save As dan simpan sebagai .xlsx.');
+    const d = petaLajur(m[0] === 0x50 && m[1] === 0x4B ? await bacaXlsx(buf) : bacaCsv(buf));
+    if (!d.length) throw new Error('Tiada pelajar dalam fail ini.');
+    if (f.fail.files[0] !== x) return;
+    imp = { data: d };
+    const p = [...new Set(d.map(y => y.program))].filter(Boolean).sort();
+    if (p.length > 1) pr.innerHTML = `<label>Program untuk diimport<select name="prog"><option value="">Semua program</option>${p.map(y => `<option>${esc(y)}</option>`).join('')}</select></label>`;
+    lukisImport(f);
+  } catch (e) { er.textContent = e.message; }
+}
+document.addEventListener('change', e => { const f = e.target.form; if (f?.dataset.hantar !== 'import') return; e.target.name === 'fail' ? pilihFail(f) : lukisImport(f); });
+async function dlgImport() {
+  imp = null; const k = (await panggil('senaraiKelas')).map(x => x.nama);
+  tunjuk(`<form data-hantar="import" class="imp"><h2>Tambah pelajar</h2><div class="row sp"><h3>Import daripada Excel atau CSV</h3><button type="button" class="b2" data-act="templat">Muat turun templat</button></div>
+  <div class="dua"><label>Fail pelajar (.xlsx, .csv)<input type="file" name="fail" accept=".xlsx,.csv,.xls"></label><label>Kelas jika lajur kosong${k.length ? `<select name="kelas"><option value="">Pilih kelas</option>${k.map(x => `<option>${esc(x)}</option>`).join('')}</select>` : '<input name="kelas" placeholder="1DVM2027">'}</label></div><div id="lprog"></div>
+  <label class="cek"><input type="checkbox" name="kemas">Kemas kini ID yang sudah wujud</label>
+  <div class="pra" role="status" hidden></div><p class="err" role="alert"></p><div class="row"><button id="bimp" disabled>Import</button><button type="button" class="b2" data-act="tutup">Batal</button></div></form>
+  <p style="margin-top:14px"><button class="link" data-act="tampal" style="margin-left:-8px">Tampal atau taip senarai sendiri</button></p>`);
+}
 function dlgTambah() {
   const P = jad === 'Pelajar';
   tunjuk(`<form data-hantar="tambah"><h2>${P ? 'Tambah pelajar' : 'Tambah guru'}</h2><p>${P ? 'Tampal dari Excel: lajur angka giliran, nama, kelas, no. telefon (pilihan). Satu pelajar satu baris.' : 'Satu guru satu baris: ID, nama. Tambah perkataan admin di lajur ketiga untuk pentadbir.'}</p>
@@ -434,9 +591,9 @@ function csv(nama, baris) {
 
 /* ---- Tindakan butang ---- */
 const ACT = {
-  nav: async v => { if (!await bolehTinggal()) return; v === 'kursus' ? await halKursus() : v === 'laporan' ? await halLaporan() : v === 'tetapan' ? await halTetapan() : await halPengguna(v); },
+  nav: async v => { if (!await bolehTinggal()) return; v === 'kursus' ? await halKursus() : v === 'laporan' ? await halLaporan() : v === 'kelas' ? await halKelas() : v === 'tetapan' ? await halTetapan() : await halPengguna(v); },
   keluar: async () => { if (!await bolehTinggal()) return; await panggil('logKeluar').catch(() => {}); simpanToken(null); saya = null; logMasuk(); },
-  kata: () => dlgKata(), tutup: () => dlg.close(), segar: halPelajar, cetak: () => window.print(),
+  pasang, cubaLagi: () => location.reload(), kata: () => dlgKata(), tutup: () => dlg.close(), segar: halPelajar, cetak: () => window.print(),
   setuju: async v => {
     const [id, medan] = v.split('|'), x = data.markah.find(k => k.id === id), c = x.komponen.find(k => k.medan === medan);
     if (!await sahkan('Setuju dengan markah ini?', `${x.nama}, ${c.nama}: ${c.markah === 'TH' ? 'TH (tidak hadir)' : c.markah + '/' + c.max}. Pengesahan tidak boleh ditarik balik, kecuali guru mengubah markah ini.`, 'Ya, saya setuju')) return;
@@ -446,11 +603,15 @@ const ACT = {
   telefon: v => dlgTelefon(lp.pelajar.find(p => p.id === v)),
   pesanAsal: () => { pesan = PESAN; try { localStorage.removeItem('markah_pesan'); } catch (e) {} lukisStatus(); },
   salinKump: async () => { try { await navigator.clipboard.writeText(pesanKumpulan(dataStatus().senarai.filter(p => p.s === 'belum'))); toast('Mesej disalin'); } catch (e) { throw new Error('Pelayar tidak membenarkan salinan. Guna butang Hantar ke kumpulan kelas.'); } },
+  kelasBaru: () => dlgKelas(), kelasEdit: v => dlgKelas(data.senKelas[v]),
+  kelasLihat: async v => { const n = data.senKelas[v].nama; await halPengguna('Pelajar'); const c = $('#cari'); if (c) { c.value = n; c.dispatchEvent(new Event('input', { bubbles: true })); } },
+  kelasPadam: async v => { if (await sahkan('Padam kelas ' + v + '?', 'Kelas ini tiada pelajar dan kursus.', 'Padam kelas')) { await panggil('padamKelas', { nama: v }); toast('Kelas dipadam'); await halKelas(); } },
   kursusBaru: () => dlgKursus(), kursusEdit: v => dlgKursus(data.kursus.find(k => k.id === v)), buka: halMarkah,
   kursusPadam: async v => { const k = data.kursus.find(x => x.id === v); if (await sahkan('Padam ' + k.kod + '?', `Kursus ini dan semua markah ${k.bil} pelajar akan dipadam. Tindakan ini tidak boleh dibatalkan.`, 'Padam kursus')) { await panggil('padamKursus', { id: v }); toast('Kursus dipadam'); await halKursus(); } },
   simpan: async () => { const u = Object.values(ubah), b = $('#bs'); b.disabled = true; try { await panggil('simpanMarkah', { id: buka.kursus.id, ubah: u }); u.forEach(x => { asal[x.pelajar + '|' + x.medan] = x.nilai; buka.pelajar.find(p => p.id === x.pelajar).s[MEDAN.indexOf(x.medan)] = false; }); toast('Markah disimpan'); } finally { if ($('#bs')) segarGrid(); } },
   csv: () => { const kp = buka.kursus.komponen; csv(`Markah_${buka.kursus.kod}_${buka.kursus.kelas}.csv`.replace(/[^\w.-]+/g, '_'), [['Angka giliran', 'Nama', ...kp.map(c => `${c.nama} (/${c.max})`), 'Jumlah', 'Gred'], ...[...document.querySelectorAll('.grid tbody tr')].map(t => { const p = buka.pelajar[t.dataset.i], v = [...t.querySelectorAll('input')].map(e => norm(e.value)), r = kiraBaris(v, kp); return [p.id, p.nama, ...v, r.penuh ? r.j : '', r.g?.gred || '']; })]); },
-  tambah: dlgTambah, urus: v => dlgUrus(data.pengguna[v]),
+  tambah: () => jad === 'Pelajar' ? dlgImport() : dlgTambah(), tampal: dlgTambah,
+  templat: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([Uint8Array.from(atob(TEMPLAT), c => c.charCodeAt(0))], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); a.download = 'Templat_Import_Pelajar.xlsx'; document.body.append(a); a.click(); a.remove(); }, urus: v => dlgUrus(data.pengguna[v]),
   reset: async v => dlgKataBaru(await panggil('resetKata', { jadual: jad, id: v })),
   padam: async v => { if (await sahkan('Padam ' + v + '?', jad === 'Pelajar' ? 'Akaun dan semua markah pelajar ini akan dipadam. Tindakan ini tidak boleh dibatalkan.' : 'Akaun guru ini akan dipadam.', 'Padam')) { await panggil('padamPengguna', { jadual: jad, id: v }); toast('Dipadam'); await halPengguna(jad); } },
   kataCsv: () => csv('Kata_laluan_sementara.csv', [['ID', 'Nama', 'Kelas', 'Kata laluan'], ...kataBaru.map(u => [u.id, u.nama, u.kelas, u.kata])]),
@@ -463,6 +624,15 @@ document.addEventListener('change', e => { const m = e.target.dataset?.papar; if
 
 /* ---- Borang ---- */
 const HANTAR = {
+  import: async () => {
+    const s = imp.hasil.simpan, r = { baru: [], kemaskini: 0 }; let gagal = null;
+    // Had pelayan 200 rekod sekali. Jika terputus, kata laluan yang sudah dijana tetap dipaparkan.
+    for (let i = 0; i < s.length && !gagal; i += 200) try { const x = await panggil('simpanPengguna', { jadual: 'Pelajar', senarai: s.slice(i, i + 200) }); r.baru.push(...x.baru); r.kemaskini += x.kemaskini; } catch (e) { gagal = e; }
+    if (gagal && !r.baru.length && !r.kemaskini) throw gagal;
+    dlgKataBaru(r); await cuba(() => halPengguna('Pelajar')); if (gagal) toast('Sebahagian sahaja berjaya diimport: ' + gagal.message, true);
+  },
+  kelas: async f => { const r = await panggil('tambahKelas', { nama: f.nama.value, senarai: huraiKelas(f.teks.value) }); dlgKataBaru(r); toast('Kelas ' + r.nama + ' ditambah'); await cuba(halKelas); },
+  kelasEdit: async f => { await panggil('tukarKelas', { nama: f.dataset.id, baru: f.nama.value }); dlg.close(); toast('Kelas disimpan'); await cuba(halKelas); },
   telefon: async f => { const r = await panggil('simpanTelefon', { id: f.dataset.id, tel: f.tel.value }); lp.pelajar.find(p => p.id === f.dataset.id).tel = r.tel; dlg.close(); lukisStatus(); toast('Nombor disimpan'); },
   masuk: async f => { const r = await panggil('logMasuk', { jenis: f.jenis.value, id: f.id_.value, kata: f.kata.value }); simpanToken(r.token); saya = r.saya; await cuba(mula); },
   kata: async f => { if (f.baru.value !== f.ulang.value) throw new Error('Kata laluan baharu tidak sama.'); const lama = saya.perluTukar; saya = await panggil('tukarKata', { lama: f.lama.value, baru: f.baru.value }); dlg.close(); toast('Kata laluan ditukar'); if (lama) await cuba(mula); },
@@ -479,7 +649,7 @@ document.addEventListener('submit', async e => {
 });
 
 (async () => {
-  try { info = await panggil('info'); } catch (e) { app.innerHTML = `<main class="w kosong"><h2>Sistem belum sedia</h2><p>${esc(e.message)}</p></main>`; return; }
+  try { info = await panggil('info'); } catch (e) { app.innerHTML = `<main class="w kosong"><h2>Sistem belum sedia</h2><p>${esc(e.message)}</p><p style="margin-top:16px"><button data-act="cubaLagi">Cuba lagi</button></p></main>`; return; }
   if (token) { try { saya = await panggil('saya'); await mula(); return; } catch (e) { simpanToken(null); saya = null; } }
   logMasuk();
 })();
